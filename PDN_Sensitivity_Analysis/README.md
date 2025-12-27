@@ -19,6 +19,7 @@ cd build
 cmake ..
 make
 
+cd ..
 chmod +x gen.sh # 從 spice 生成我們的輸入檔案
 chmod +x run.sh # 執行 ir drop analysis 的主程式
 
