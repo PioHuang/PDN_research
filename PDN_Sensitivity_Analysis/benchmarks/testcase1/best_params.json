@@ -1,0 +1,10 @@
+{
+  "best_params": {
+    "PDN_padR": 0.8221190493248237,
+    "vdd": 1.5394909264477254,
+    "layer0_resistivity": 3.9120094866244474e-08,
+    "ptrace_scale": 0.6683101163460333
+  },
+  "best_loss": 0.6852230305408046,
+  "loss_type": "mse"
+}
