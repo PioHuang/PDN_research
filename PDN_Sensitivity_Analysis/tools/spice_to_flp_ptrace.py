@@ -5,7 +5,7 @@ Convert an extracted PDN SPICE netlist (ALSIM-style) into VoltSpot-style FLP + P
 Mode: Block-Based Extraction (Bxx)
 - Groups all iB<num>_... current sources into a single functional unit 'B<num>'.
 - Calculates the bounding box of all points within a block to define the FLP unit.
-- Strictly follows the VDD net-index filtering logic.
+- Extracts loads from iB sources that go from a PDN node to 0 (load to ground).
 - Visualizes the floorplan in blocks.png.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import math
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Set
 
@@ -66,7 +67,8 @@ def parse_spice_data(spice_path: str):
                     b_id, node1, node2, val = m_ib.group(1), m_ib.group(2), m_ib.group(3), float(m_ib.group(4))
                     
                     info1 = parse_node(node1)
-                    if info1 and info1[0] in vdd_nets and node2 == "0":
+                    # Relaxed check: Accept any iB that goes from a PDN node to 0 (load to ground).
+                    if info1 and node2 == "0":
                         x, y = info1[1], info1[2]
                         unit_name = f"B{b_id}"
                         if unit_name not in blocks_data:
@@ -99,6 +101,54 @@ def parse_spice_data(spice_path: str):
                         detected_padr = float(m_r.group(1))
 
     return blocks_data, pads, detected_vdd, detected_padr, all_x, all_y
+
+
+def parse_voltspot_pdn_config(config_path: str) -> Dict[str, str]:
+    """
+    Minimal VoltSpot-style config parser for lines like:
+      -PDN_padpitch  285e-6
+    Ignores comments after '#'.
+    """
+    kv: Dict[str, str] = {}
+    with open(config_path, "r") as f:
+        for raw in f:
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            toks = line.split()
+            if not toks:
+                continue
+            if not toks[0].startswith("-"):
+                continue
+            if len(toks) < 2:
+                continue
+            kv[toks[0][1:]] = toks[1]
+    return kv
+
+
+def compute_voltspot_virtual_grid_rows_cols(chip_w_m: float, chip_h_m: float, pad_pitch_m: float, grid_intv: int) -> Tuple[int, int]:
+    """
+    Match VoltSpotVirtualGrid::build() sizing:
+      padCols = floor(W / padPitch)
+      padRows = floor(H / padPitch)
+      cols = gridIntv * (padCols - 1) + 1
+      rows = gridIntv * (padRows - 1) + 1
+    """
+    if chip_w_m <= 0 or chip_h_m <= 0:
+        raise ValueError("chip size must be positive")
+    if pad_pitch_m <= 0:
+        raise ValueError("PDN_padpitch must be > 0")
+    if grid_intv < 1:
+        raise ValueError("PDN_grid_intv must be >= 1")
+    pad_cols = int(math.floor(chip_w_m / pad_pitch_m))
+    pad_rows = int(math.floor(chip_h_m / pad_pitch_m))
+    if pad_cols < 1 or pad_rows < 1:
+        raise ValueError("PDN_padpitch larger than chip size (pad grid would be < 1)")
+    cols = grid_intv * (pad_cols - 1) + 1
+    rows = grid_intv * (pad_rows - 1) + 1
+    if cols < 2 or rows < 2:
+        raise ValueError("virtual grid too small; check pad pitch / grid interval")
+    return rows, cols
 
 
 def draw_blocks_png(blocks_data, pads, xmin, xmax, ymin, ymax, output_path: Path):
@@ -152,6 +202,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Convert SPICE PDN to VoltSpot inputs (Block Mode).")
     ap.add_argument("--spice", required=True)
     ap.add_argument("--outdir", default="")
+    ap.add_argument("--pdn_config", default="", help="Optional VoltSpot pdn.config to compute target grid rows/cols (PDN_padpitch/PDN_grid_intv).")
     ap.add_argument("--vdd", type=float, default=0.0)
     ap.add_argument("--chip_width_m", type=float, default=10e-3)
     ap.add_argument("--target_grid_rows", type=int, default=73)
@@ -174,6 +225,23 @@ def main() -> int:
     chip_h = chip_w * (dy / dx)
     
     scale = chip_w / dx
+
+    # If pdn.config is provided, compute target grid size to match VoltSpot virtual grid sizing.
+    # This makes gen.padloc consistent with the C++ solver grid (VoltSpotVirtualGrid::build()).
+    if args.pdn_config:
+        kv = parse_voltspot_pdn_config(args.pdn_config)
+        if "PDN_padpitch" not in kv or "PDN_grid_intv" not in kv:
+            print(f"Warning: --pdn_config provided but missing PDN_padpitch/PDN_grid_intv: {args.pdn_config}")
+        else:
+            try:
+                pad_pitch_m = float(kv["PDN_padpitch"])
+                grid_intv = int(float(kv["PDN_grid_intv"]))  # tolerate "2" or "2.0"
+                rows, cols = compute_voltspot_virtual_grid_rows_cols(chip_w, chip_h, pad_pitch_m, grid_intv)
+                args.target_grid_rows = rows
+                args.target_grid_cols = cols
+                print(f"Using VoltSpot virtual grid from pdn.config: rows={rows}, cols={cols} (padpitch={pad_pitch_m:g}, grid_intv={grid_intv})")
+            except Exception as e:
+                print(f"Warning: failed to compute virtual grid from --pdn_config ({args.pdn_config}): {e}")
 
     # Generate Output Files
     out_flp = outdir / "gen.flp"

@@ -32,6 +32,7 @@ else
 fi
 outdir="benchmarks/${tc}"
 blocks_png="${outdir}/blocks.png"
+pdn_cfg="${outdir}/pdn.config"
 
 if [[ ! -f "$spice" ]]; then
   echo "SPICE file not found: $spice" >&2
@@ -40,6 +41,7 @@ fi
 
 python3 tools/spice_to_flp_ptrace.py \
   --spice "$spice" \
+  --pdn_config "$pdn_cfg" \
   $vdd_arg \
   --outdir "$outdir"
 
