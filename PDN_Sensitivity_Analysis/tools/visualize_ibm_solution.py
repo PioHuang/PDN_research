@@ -15,13 +15,203 @@ import argparse
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 
 import matplotlib.pyplot as plt
 import numpy as np
 
 
 NODE_RE = re.compile(r"^n(?P<net>\d+)_(?P<x>\d+)_(?P<y>\d+)$")
+NODE_OR_PAD_RE = re.compile(r"^(?P<prefix>_X_)?n(?P<net>\d+)_(?P<x>\d+)_(?P<y>\d+)$")
+
+LAYER_HDR_RE = re.compile(r"^\*\s*layer:\s*(?P<label>.+?)\s*$", re.IGNORECASE)
+LAYER_LABEL_RE = re.compile(
+    r"^(?P<metal>M\d+)\s*,\s*(?P<domain>[A-Za-z0-9_]+)\s+net:\s*(?P<net>\d+)\b",
+    re.IGNORECASE,
+)
+
+
+def _safe_float(s: str) -> Optional[float]:
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _parse_net_from_node(token: str) -> Optional[int]:
+    m = NODE_OR_PAD_RE.match(token)
+    if not m:
+        return None
+    return int(m.group("net"))
+
+
+def _is_pad_node(token: str) -> bool:
+    return token.startswith("_X_")
+
+
+def print_spice_net_summary(spice: Path, *, vdd: float, vdd_tol: float = 1e-3) -> None:
+    """
+    Print a compact summary of:
+      - metal layer/domain -> net id mapping from '* layer:' headers
+      - pad voltage sources (_X_n*_x_y -> 0 <V>) and pad series resistors (n* <-> _X_n*)
+      - load attachment nets (iB*_v and iB*_g)
+    """
+    if not spice.exists():
+        print(f"[spice summary] Warning: spice not found: {spice}")
+        return
+
+    # layer map: metal -> domain -> net_id
+    layer_map: Dict[str, Dict[str, int]] = {}
+
+    # pad vsrc: net_id -> voltage -> count
+    pad_vsrc: Dict[int, Dict[float, int]] = {}
+
+    # pad series resistor: net_id -> list of ohms
+    pad_r: Dict[int, List[float]] = {}
+
+    # load nets: net_id -> count
+    load_v: Dict[int, int] = {}
+    load_g: Dict[int, int] = {}
+
+    def inc(d: Dict[int, int], k: int, v: int = 1) -> None:
+        d[k] = d.get(k, 0) + v
+
+    with spice.open("r", encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line:
+                continue
+
+            mh = LAYER_HDR_RE.match(line)
+            if mh:
+                label = mh.group("label").strip()
+                ml = LAYER_LABEL_RE.match(label)
+                if ml:
+                    metal = ml.group("metal").upper()
+                    domain = ml.group("domain").upper()
+                    net_id = int(ml.group("net"))
+                    layer_map.setdefault(metal, {})[domain] = net_id
+                continue
+
+            # ignore comments
+            if line.startswith("*"):
+                continue
+
+            toks = line.split()
+            if len(toks) < 4:
+                continue
+
+            kind = toks[0][0].lower()
+
+            # Voltage source: Vname node+ node- value
+            if kind == "v":
+                n1, n2 = toks[1], toks[2]
+                val = _safe_float(toks[3])
+                if val is None:
+                    continue
+                # pad source: _X_n* -> 0
+                if n2 == "0" and _is_pad_node(n1):
+                    net_id = _parse_net_from_node(n1)
+                    if net_id is None:
+                        continue
+                    pad_vsrc.setdefault(net_id, {})[val] = pad_vsrc.get(net_id, {}).get(val, 0) + 1
+                continue
+
+            # Resistor: Rname n1 n2 R
+            if kind == "r":
+                n1, n2 = toks[1], toks[2]
+                rval = _safe_float(toks[3])
+                if rval is None:
+                    continue
+                net1 = _parse_net_from_node(n1)
+                net2 = _parse_net_from_node(n2)
+                if net1 is None or net2 is None or net1 != net2:
+                    continue
+                # pad series resistor: nK_x_y <-> _X_nK_x_y
+                if (_is_pad_node(n1) ^ _is_pad_node(n2)):
+                    pad_r.setdefault(net1, []).append(rval)
+                continue
+
+            # Current source: IBM uses iB*_v and iB*_g patterns
+            if kind == "i":
+                name = toks[0]
+                n1, n2 = toks[1], toks[2]
+                if name.startswith("iB") or name.startswith("ib"):
+                    if name.endswith("_v") and n2 == "0":
+                        net_id = _parse_net_from_node(n1)
+                        if net_id is not None:
+                            inc(load_v, net_id)
+                    elif name.endswith("_g") and n1 == "0":
+                        net_id = _parse_net_from_node(n2)
+                        if net_id is not None:
+                            inc(load_g, net_id)
+
+    print("")
+    print("==== SPICE net/layer summary ====")
+    print(f"spice: {spice}")
+    print("")
+
+    if layer_map:
+        # Sort metals by numeric index (M2,M3,...)
+        def metal_key(m: str) -> int:
+            try:
+                return int(m[1:])
+            except ValueError:
+                return 1_000_000
+
+        metals = sorted(layer_map.keys(), key=metal_key)
+        domains = sorted({d for mm in layer_map.values() for d in mm.keys()})
+        # Print as a table-ish layout
+        header = ["metal"] + [f"{d:>6}" for d in domains]
+        print("metal/domain -> net id:")
+        print("  " + "  ".join(header))
+        for m in metals:
+            row = [f"{m:>5}"]
+            for d in domains:
+                v = layer_map.get(m, {}).get(d)
+                row.append(f"{v:6d}" if v is not None else f"{'-':>6}")
+            print("  " + "  ".join(row))
+        print("")
+    else:
+        print("metal/domain -> net id: (no '* layer:' headers found)")
+        print("")
+
+    if pad_vsrc:
+        print("pad voltage sources (_X_n* -> 0):")
+        for net_id in sorted(pad_vsrc.keys()):
+            items = sorted(pad_vsrc[net_id].items(), key=lambda kv: kv[0])
+            parts = [f"{v:g}V x{c}" for v, c in items]
+            tag = ""
+            # classify common rails
+            if any(abs(v - vdd) <= vdd_tol for v, _ in items):
+                tag = "  [~VDD]"
+            elif any(abs(v - 0.0) <= vdd_tol for v, _ in items):
+                tag = "  [~GND]"
+            print(f"  n{net_id}: " + ", ".join(parts) + tag)
+        print("")
+    else:
+        print("pad voltage sources: (none found)")
+        print("")
+
+    if pad_r:
+        print("pad series resistors (n* <-> _X_n*):")
+        for net_id in sorted(pad_r.keys()):
+            uniq = sorted(set(round(x, 12) for x in pad_r[net_id]))
+            print(f"  n{net_id}: count={len(pad_r[net_id])} unique={uniq[:8]}{' ...' if len(uniq) > 8 else ''}")
+        print("")
+    else:
+        print("pad series resistors: (none found)")
+        print("")
+
+    if load_v or load_g:
+        print("load attachment (IBM iB*):")
+        all_nets = sorted(set(load_v.keys()) | set(load_g.keys()))
+        for net_id in all_nets:
+            print(f"  n{net_id}: iB*_v={load_v.get(net_id, 0)}  iB*_g={load_g.get(net_id, 0)}")
+        print("")
+    else:
+        print("load attachment: (no iB* currents found)")
+        print("")
 
 
 def parse_solution(path: Path) -> Dict[int, List[Tuple[int, int, float]]]:
@@ -209,6 +399,7 @@ def _combined_ir(nets: Dict[int, List[Tuple[int, int, float]]], out: Path,
 def main():
     ap = argparse.ArgumentParser(description="Visualize ibmpg*.solution")
     ap.add_argument("--solution", type=Path, required=True)
+    ap.add_argument("--spice", type=Path, default=None, help="Optional SPICE netlist to print net/layer summary")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--mode", choices=["scatter", "voltage_heatmap", "combined_ir"], default="combined_ir")
     ap.add_argument("--net", type=str, default="all", help="net id or 'all' (for voltage modes)")
@@ -219,12 +410,17 @@ def main():
     ap.add_argument("--vmin", type=float, default=None)
     ap.add_argument("--vmax", type=float, default=None)
     ap.add_argument("--no-axes", action="store_true")
+    ap.add_argument("--no-spice-summary", action="store_true", help="Disable printing SPICE net/layer summary")
     args = ap.parse_args()
 
     nets = parse_solution(args.solution)
     if not nets:
         print("Error: no data parsed from solution.")
         return
+
+    # Print SPICE summary after parsing inputs (so it's in terminal for any mode).
+    if args.spice is not None and not args.no_spice_summary:
+        print_spice_net_summary(args.spice, vdd=args.vdd)
 
     if args.mode == "combined_ir":
         _combined_ir(nets, args.out, args.vdd, args.bins, args.cmap, args.no_axes)
