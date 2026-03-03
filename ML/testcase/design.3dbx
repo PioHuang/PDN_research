@@ -1,0 +1,136 @@
+# Integrity 3D-IC System Planner version 22.11
+# 3DIC測試案例 - 行動裝置高效能SoC
+# 主要系統定義文件 - 3D堆疊架構
+
+#!include top_def.3dbv
+#!include virtual.3dbv
+#!include LogicDie/logic_die.3dbv
+#!include DRAMDie/dram_die.3dbv
+
+Header:
+  version: 2.0
+  unit: micron
+  precision: 2000
+  include:
+Design:
+  name: mobile_soc_3dic
+  external:
+    verilog_file:
+    - Collateral/mobile_soc/design/mobile_soc_top.v
+    - Collateral/mobile_soc/design/logic_processor.v
+    - Collateral/mobile_soc/design/dram_memory.v
+    upf_file: 
+    - Collateral/mobile_soc/design/mobile_soc.upf    
+
+ChipletInst:
+  ivirtual:
+    reference: virtual
+    is_master: true
+    DRM_name: virtual
+  ilogic:
+    reference: logic_die
+    is_master: true
+    DRM_name: logic_die
+  idram:
+    reference: dram_die
+    is_master: true
+    DRM_name: dram_die
+
+Stack:
+  idram:
+    loc: [0.0, 0.0]
+    z: 162.0
+    orient: R0
+    root: false
+  ilogic:
+    loc: [0.0, 0.0]
+    z: 30.0
+    orient: R0                       
+    root: false
+  ivirtual:
+    loc: [0.0, 0.0]
+    z: 0.0                          
+    orient: R0
+    root: true
+
+MergedChipletInst:
+  merged_mobile_soc:
+    reference: mobile_soc_top
+    instances: ilogic
+    external: 
+      gds_file:
+
+Connection:
+  Conn1:
+    top: idram.regions.bump_region
+    bot: ilogic.regions.tsv_region 
+    LVS: dram_logic_conn
+    thickness: 12.0
+  Conn2:
+    top: ilogic.regions.cpu_region
+    bot: ivirtual.regions.substrate_region
+    LVS: cpu_virtual_conn
+    thickness: 30.0
+  Conn3:
+    top: ilogic.regions.gpu_region
+    bot: ivirtual.regions.substrate_region
+    LVS: gpu_virtual_conn
+    thickness: 30.0
+  Conn4:
+    top: ilogic.regions.npu_region
+    bot: ivirtual.regions.substrate_region
+    LVS: npu_virtual_conn
+    thickness: 30.0
+  Conn5:
+    top: ilogic.regions.io_core_region
+    bot: ivirtual.regions.substrate_region
+    LVS: io_core_virtual_conn
+    thickness: 30.0
+  Conn6:
+    top: ilogic.regions.io_edge_top_region
+    bot: ivirtual.regions.substrate_region
+    LVS: io_edge_virtual_conn
+    thickness: 30.0
+  Conn7:
+    top: ilogic.regions.io_edge_bottom_region
+    bot: ivirtual.regions.substrate_region
+    LVS: io_edge_virtual_conn
+    thickness: 30.0
+  Conn8:
+    top: ilogic.regions.io_edge_left_region
+    bot: ivirtual.regions.substrate_region
+    LVS: io_edge_virtual_conn
+    thickness: 30.0
+  Conn9:
+    top: ilogic.regions.io_edge_right_region
+    bot: ivirtual.regions.substrate_region
+    LVS: io_edge_virtual_conn
+    thickness: 30.0
+  Conn10:
+    top: ilogic.regions.bump_region
+    bot: ivirtual.regions.substrate_region
+    LVS: cpu_tsv_virtual_conn
+    thickness: 30.0
+    
+Path:
+  # 電源分配路徑 - 直接路徑
+  Path1:
+  - ilogic.regions.cpu_region
+  - ilogic.regions.pdn_tsv_cpu_region
+  - idram.regions.pdn_bump_region_ll
+  
+  Path2:
+  - ilogic.regions.gpu_region
+  - ilogic.regions.pdn_tsv_gpu_region
+  - idram.regions.pdn_bump_region_ul
+  
+  Path3:
+  - ilogic.regions.npu_region
+  - ilogic.regions.pdn_tsv_npu_region
+  - idram.regions.pdn_bump_region_lr
+  
+  Path4:
+  - ilogic.regions.io_core_region
+  - ilogic.regions.pdn_tsv_io_region
+  - idram.regions.pdn_bump_region_ur
+  

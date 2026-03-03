@@ -1,0 +1,202 @@
+# Integrity 3D-IC System Planner version 22.11
+# DRAM Die功能區塊定義 - 22nm製程
+# 10mm x 10mm DRAM晶粒，覆晶(flip-chip)封裝設計
+
+Bump_Types:
+    memory_vdd_bump:
+        bump_size: 35.0                # 減小微凸塊尺寸以適應堆疊
+        through_via_size: 10.0          # 較小的TSV直徑，適合3D堆疊
+        bump_subckt: [dram_die_subckt/dram_vdd_bump.sp, dram_vdd_bump_subckt]
+        tv_subckt: [dram_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    memory_vddq_bump:
+        bump_size: 30.0                # 減小微凸塊尺寸以適應堆疊
+        through_via_size: 10.0          # 較小的TSV直徑，適合3D堆疊
+        bump_subckt: [dram_die_subckt/dram_vddq_bump.sp, dram_vddq_bump_subckt]
+        tv_subckt: [dram_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    memory_signal_bump:
+        bump_size: 25.0                # 減小微凸塊尺寸以適應堆疊
+        through_via_size: 10.0          # 較小的TSV直徑，適合3D堆疊
+        bump_subckt: [dram_die_subckt/dram_signal_bump.sp, dram_signal_bump_subckt]
+        tv_subckt: [dram_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+
+Chiplet_Grid:
+    pitch: 100.0                       # 更密集的網格間距以支持更多TSV (12.5×12.5網格每mm²)
+
+Voltage_Areas:
+    # DRAM Bank 0 (左上)
+    dram_bank0_area:
+        net: VDD_MEM
+        pixel_model: dram_bank_model
+        power: 0.145                   
+        coords:
+        - [500.0, 5500.0]
+        - [4500.0, 5500.0]
+        - [4500.0, 9500.0]
+        - [500.0, 9500.0]
+    
+    # DRAM Bank 1 (右上)
+    dram_bank1_area:
+        net: VDD_MEM
+        pixel_model: dram_bank_model
+        power: 0.145               
+        coords:
+        - [5500.0, 5500.0]
+        - [9500.0, 5500.0]
+        - [9500.0, 9500.0]
+        - [5500.0, 9500.0]
+    
+    # DRAM Bank 2 (左下)
+    dram_bank2_area:
+        net: VDD_MEM
+        pixel_model: dram_bank_model
+        power: 0.145                    
+        coords:
+        - [500.0, 500.0]
+        - [4500.0, 500.0]
+        - [4500.0, 4500.0]
+        - [500.0, 4500.0]
+    
+    # DRAM Bank 3 (右下)
+    dram_bank3_area:
+        net: VDD_MEM
+        pixel_model: dram_bank_model
+        power: 0.145                   
+        coords:
+        - [5500.0, 500.0]
+        - [9500.0, 500.0]
+        - [9500.0, 4500.0]
+        - [5500.0, 4500.0]
+    
+    # 中央控制邏輯區域
+    memory_controller_area:
+        net: VDD_CTRL
+        pixel_model: mem_ctrl_model
+        power: 0.12                    
+        coords:
+        - [4500.0, 4500.0]
+        - [5500.0, 4500.0]
+        - [5500.0, 5500.0]
+        - [4500.0, 5500.0]
+    
+    # 邊緣I/O區域 - 上側
+    mem_io_top_area:
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.055               
+        coords:
+        - [0.0, 9500.0]
+        - [10000.0, 9500.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+    
+    # 邊緣I/O區域 - 下側
+    mem_io_bottom_area:
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.055                
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 500.0]
+        - [0.0, 500.0]
+    
+    # 邊緣I/O區域 - 左側
+    mem_io_left_area:
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.055            
+        coords:
+        - [0.0, 500.0]
+        - [500.0, 500.0]
+        - [500.0, 9500.0]
+        - [0.0, 9500.0]
+    
+    # 邊緣I/O區域 - 右側
+    mem_io_right_area:
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.055                    
+        coords:
+        - [9500.0, 500.0]
+        - [10000.0, 500.0]
+        - [10000.0, 9500.0]
+        - [9500.0, 9500.0]
+
+    # 四角I/O區域VDDQ連接
+    io_corner_tl_vddq_area:  # 左上角
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.0075 
+        coords:
+        - [0.0, 9500.0]
+        - [500.0, 9500.0]
+        - [500.0, 10000.0]
+        - [0.0, 10000.0]
+    
+    io_corner_tr_vddq_region:  # 右上角
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.0075 
+        coords:
+        - [9500.0, 9500.0]
+        - [10000.0, 9500.0]
+        - [10000.0, 10000.0]
+        - [9500.0, 10000.0]
+    
+    io_corner_bl_vddq_region:  # 左下角
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.0075 
+        coords:
+        - [0.0, 0.0]
+        - [500.0, 0.0]
+        - [500.0, 500.0]
+        - [0.0, 500.0]
+    
+    io_corner_br_vddq_region:  # 右下角
+        net: VDDQ
+        pixel_model: mem_io_model
+        power: 0.0075 
+        coords:
+        - [9500.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 500.0]
+        - [9500.0, 500.0]
+
+PG_Net_Type:
+    VDD_MEM:
+        voltage: 1.1                    # DRAM核心電壓：1.1V (LPDDR5典型值)
+    VDD_CTRL:
+        voltage: 1.1                    # DRAM控制電壓：1.1V (LPDDR5典型值)
+    VDDQ:
+        voltage: 1.35                   # I/O電壓：1.35V
+
+Pixel_Models:
+    # DRAM陣列模型
+    dram_bank_model:
+        type: default
+        resistances: [0.004, 0.004, 0.0012]
+    # 記憶體控制器模型
+    mem_ctrl_model:
+        type: default
+        resistances: [0.0035, 0.0035, 0.001]
+    # 記憶體I/O模型
+    mem_io_model:
+        type: default
+        resistances: [0.005, 0.005, 0.002]
+
+Thermal_Layers:
+    memory_metal_layer:
+        type: insulator
+        side: front
+        thickness: 60.0                  # 薄的金屬層，更少的熱積累
+        metal_conductivity: 400.0
+        dielectric_conductivity: 1.0
+    # 散熱增強層 - 用於3D堆疊中的熱管理
+    thermal_enhancement_layer:
+        type: conductor
+        side: back
+        thickness: 20.0
+        metal_conductivity: 700.0       # 高導熱性材料
+        dielectric_conductivity: 3.0    # 增強的絕緣導熱性
+        metal_density: 0.5 

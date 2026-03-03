@@ -1,0 +1,127 @@
+# Integrity 3D-IC System Planner version 22.11
+# 3DIC測試案例 - 行動裝置高效能SoC
+# 邏輯處理器Die (底層) - 7nm FinFET製程
+
+Header:
+  version: 2.0
+  unit: micron
+  precision: 2000 
+
+ChipletDef:
+  logic_die:
+    type: die
+    design_area: [10000.0, 10000.0]  # 10mm x 10mm
+    thickness: 120.0
+    seal_ring_width: [0, 0, 0, 0]    
+    scribe_line_remaining_width: [0, 0, 0, 0]
+    shrink: 1
+    tsv: true
+    cad_layer:
+      108;101: scribe_line
+    regions:
+      cpu_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [1000.0, 1000.0]
+        - [5000.0, 1000.0]
+        - [5000.0, 5000.0]
+        - [1000.0, 5000.0]
+        bmap: logic_die_bump/cpu_bumps.bmap
+        pmap: logic_die_bump/cpu_bumps.pmap
+      gpu_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [1000.0, 5000.0]
+        - [5000.0, 5000.0]
+        - [5000.0, 9000.0]
+        - [1000.0, 9000.0]
+        bmap: logic_die_bump/gpu_bumps.bmap
+        pmap: logic_die_bump/gpu_bumps.pmap
+      npu_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [5000.0, 1000.0]
+        - [9000.0, 1000.0]
+        - [9000.0, 5000.0]
+        - [5000.0, 5000.0]
+        bmap: logic_die_bump/npu_bumps.bmap
+        pmap: logic_die_bump/npu_bumps.pmap
+      io_core_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [5000.0, 5000.0]
+        - [9000.0, 5000.0]
+        - [9000.0, 9000.0]
+        - [5000.0, 9000.0]
+        bmap: logic_die_bump/io_bumps.bmap
+        pmap: logic_die_bump/io_bumps.pmap
+      io_edge_top_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [0.0, 9000.0]
+        - [10000.0, 9000.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+        bmap: logic_die_bump/io_top_bumps.bmap
+        pmap: logic_die_bump/io_top_bumps.pmap
+      io_edge_bottom_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 1000.0]
+        - [0.0, 1000.0]
+        bmap: logic_die_bump/io_bottom_bumps.bmap
+        pmap: logic_die_bump/io_bottom_bumps.pmap
+      io_edge_left_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [0.0, 1000.0]
+        - [1000.0, 1000.0]
+        - [1000.0, 9000.0]
+        - [0.0, 9000.0]
+        bmap: logic_die_bump/io_left_bumps.bmap
+        pmap: logic_die_bump/io_left_bumps.pmap
+      io_edge_right_region:
+        layer: Metal12
+        side: front
+        coords:
+        - [9000.0, 1000.0]
+        - [10000.0, 1000.0]
+        - [10000.0, 9000.0]
+        - [9000.0, 9000.0]
+        bmap: logic_die_bump/io_right_bumps.bmap
+        pmap: logic_die_bump/io_right_bumps.pmap
+      tsv_region:
+        layer: Metal12
+        side: back
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+        bmap: logic_die_bump/tsv_tsvs.bmap
+        pmap: logic_die_bump/tsv_tsvs.pmap
+      bump_region:
+        layer: Metal1
+        side: front
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+        bmap: logic_die_bump/tsv_bumps.bmap
+        pmap: logic_die_bump/tsv_bumps.pmap
+
+    external:
+      thermal_name: [silicon]
+      APR_tech_file: [Collateral/logic_die/tech/*.lef]
+      LEF_file: [Collateral/logic_die/lib/*.lef]
+      3dbf_file: [logic_die.3dbf] 

@@ -1,0 +1,14 @@
+# Integrity 3D-IC System Planner version 22.11
+# Build: 22.11-9869 (Thu Dec 08 22:11:04 PST 2022)
+# User: junyuc
+# Time: Tue Jan 10 03:36:48 PST 2023
+# Source design: /dpc_it/sjcladpc01p7_scratch02/junyuc/a2022_12_21_17_08_25_ec1-hw031_174061/scratch_dpc/rundir/riscv_3dblox/add_setting.oio
+
+Header:
+  version: 0.5
+  unit: micron
+  precision: 2000 
+TopDef:
+  thermal_tech_file: []
+  DRC_deck: []
+  3dbf_file: [top_def.3dbf]

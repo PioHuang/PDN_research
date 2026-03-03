@@ -1,0 +1,38 @@
+# Integrity 3D-IC System Planner version 22.11
+# 3DIC測試案例 - 行動裝置高效能SoC
+# DRAM記憶體Die (頂層) - 22nm製程
+
+Header:
+  version: 2.0
+  unit: micron
+  precision: 2000
+  include:
+
+ChipletDef:
+  dram_die:
+    type: die
+    design_area: [10000.0, 10000.0]  # 10mm x 10mm
+    thickness: 80.0                   # 厚度80μm
+    seal_ring_width: [0, 0, 0, 0]    
+    scribe_line_remaining_width: [0, 0, 0, 0]
+    shrink: 1
+    tsv: false
+    cad_layer:
+      108;101: scribe_line
+    regions:
+      bump_region:
+        layer: Metal4
+        side: front
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+        bmap: dram_die_bump/bump_region.bmap
+        pmap: dram_die_bump/bump_region.pmap
+
+    external:
+      thermal_name: [silicon]
+      APR_tech_file: [Collateral/dram_die/tech/*.lef]
+      LEF_file: [Collateral/dram_die/lib/*.lef]
+      3dbf_file: [dram_die.3dbf] 

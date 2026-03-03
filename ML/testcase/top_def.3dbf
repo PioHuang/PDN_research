@@ -1,0 +1,39 @@
+# Integrity 3D-IC System Planner version 22.11
+# Build: 22.11-9869 (Thu Dec 08 22:11:04 PST 2022)
+# User: junyuc
+# Time: Tue Jan 10 03:36:48 PST 2023
+# Source design: /dpc_it/sjcladpc01p7_scratch02/junyuc/a2022_12_21_17_08_25_ec1-hw031_174061/scratch_dpc/rundir/riscv_3dblox/add_setting.oio
+
+Thermal_Structures:
+
+Thermal_Connections:
+  Conn1:
+    metal_conductivity: 47.5
+    dielectric_conductivity: 0.8
+  Conn2:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn3:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn4:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn5:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn6:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn7:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn8:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn9:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2
+  Conn10:
+    metal_conductivity: 48.0
+    dielectric_conductivity: 1.2

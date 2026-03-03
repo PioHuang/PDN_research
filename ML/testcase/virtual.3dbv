@@ -1,0 +1,21 @@
+# Integrity 3D-IC System Planner version 22.11
+# 3DIC測試案例 - 行動裝置高效能SoC
+# 虛擬Die - 作為堆疊基底
+
+Header:
+  version: 2.0
+  unit: micron
+  precision: 2000 
+
+ChipletDef:
+  virtual:
+    type: virtual
+    design_area: [10000.0, 10000.0]    # 10mm x 10mm
+    regions:
+      substrate_region:
+        side: back
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]

@@ -1,0 +1,189 @@
+# Integrity 3D-IC System Planner version 22.11
+# 3DIC測試案例 - 行動裝置高效能SoC
+# 邏輯處理器Die (底層) - 功率與電壓設定
+
+Bump_Types:
+    #bump
+    logic_die_bump:
+        bump_size: 25.0                # 微凸塊尺寸
+        through_via_size: 10.0         # 增大TSV直徑以降低電阻 (適合PDN)
+        bump_subckt: [logic_die_subckt/logic_die_bump.sp, logic_die_bump_subckt]
+        tv_subckt: [logic_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    mem_bank_tsv_bump:
+        bump_size: 35.0                # 微凸塊尺寸
+        through_via_size: 10.0         # 增大TSV直徑以降低電阻 (適合PDN)
+        bump_subckt: [logic_die_subckt/mem_bank_tv_bump.sp, mem_bank_tv_bump_subckt]
+        tv_subckt: [logic_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    ctrl_tsv_bump:
+        bump_size: 35.0                # 微凸塊尺寸
+        through_via_size: 10.0         # 增大TSV直徑以降低電阻 (適合PDN)
+        bump_subckt: [logic_die_subckt/ctrl_tv_bump.sp, ctrl_tv_bump_subckt]
+        tv_subckt: [logic_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    io_tsv_bump:
+        bump_size: 35.0                # 微凸塊尺寸
+        through_via_size: 10.0         # 增大TSV直徑以降低電阻 (適合PDN)
+        bump_subckt: [logic_die_subckt/io_tv_bump.sp, io_tv_bump_subckt]
+        tv_subckt: [logic_die_subckt/dummy_tv.sp, dummy_tv_subckt]
+    
+    
+    # TSV
+    mem_bank_tsv:
+        bump_size: 10.0                # 電源凸塊尺寸
+        through_via_size: 12.0         # TSV直徑
+        bump_subckt: [logic_die_subckt/dummy_bump.sp, dummy_bump_subckt]
+        tv_subckt: [logic_die_subckt/mem_bank_tv.sp, mem_bank_tv_subckt]
+
+    ctrl_tsv:
+        bump_size: 10.0                # 電源凸塊尺寸
+        through_via_size: 10.0         # TSV直徑
+        bump_subckt: [logic_die_subckt/dummy_bump.sp, dummy_bump_subckt]
+        tv_subckt: [logic_die_subckt/ctrl_tv.sp, ctrl_tv_subckt]
+
+    io_tsv:
+        bump_size: 10.0                # 電源凸塊尺寸
+        through_via_size: 14.0         # TSV直徑
+        bump_subckt: [logic_die_subckt/dummy_bump.sp, dummy_bump_subckt]
+        tv_subckt: [logic_die_subckt/io_tv.sp, io_tv_subckt]
+
+
+Chiplet_Grid:
+    pitch: 100.0                       # 網格間距
+
+Voltage_Areas:
+    # CPU核心區域 (VDD_CORE)
+    cpu_core_area:
+        net: VDD_CORE
+        pixel_model: cpu_core_model
+        power: 3.8                     # 功率：3.8W
+        coords:
+        - [1000.0, 1000.0]
+        - [5000.0, 1000.0]
+        - [5000.0, 5000.0]
+        - [1000.0, 5000.0]
+    # GPU區域 (VDD_GPU)
+    gpu_area:
+        net: VDD_GPU
+        pixel_model: gpu_model
+        power: 2.2                     
+        coords:
+        - [1000.0, 5000.0]
+        - [5000.0, 5000.0]
+        - [5000.0, 9000.0]
+        - [1000.0, 9000.0]
+    # NPU區域 (VDD_NPU)
+    npu_area:
+        net: VDD_NPU
+        pixel_model: npu_model
+        power: 1.8                     
+        coords:
+        - [5000.0, 1000.0]
+        - [9000.0, 1000.0]
+        - [9000.0, 5000.0]
+        - [5000.0, 5000.0]
+    # 中央I/O控制區域
+    io_core_area:
+        net: VDD_IO
+        pixel_model: io_core_model
+        power: 0.4                     
+        coords:
+        - [5000.0, 5000.0]
+        - [9000.0, 5000.0]
+        - [9000.0, 9000.0]
+        - [5000.0, 9000.0]
+    # 邊緣I/O區域 - 上側
+    io_edge_top_area:
+        net: VDD_IO
+        pixel_model: io_edge_model
+        power: 0.18                    
+        coords:
+        - [0.0, 9000.0]
+        - [10000.0, 9000.0]
+        - [10000.0, 10000.0]
+        - [0.0, 10000.0]
+    # 邊緣I/O區域 - 下側
+    io_edge_bottom_area:
+        net: VDD_IO
+        pixel_model: io_edge_model
+        power: 0.18                    
+        coords:
+        - [0.0, 0.0]
+        - [10000.0, 0.0]
+        - [10000.0, 1000.0]
+        - [0.0, 1000.0]
+    # 邊緣I/O區域 - 左側
+    io_edge_left_area:
+        net: VDD_IO
+        pixel_model: io_edge_model
+        power: 0.14                    
+        coords:
+        - [0.0, 1000.0]
+        - [1000.0, 1000.0]
+        - [1000.0, 9000.0]
+        - [0.0, 9000.0]
+    # 邊緣I/O區域 - 右側
+    io_edge_right_area:
+        net: VDD_IO
+        pixel_model: io_edge_model
+        power: 0.14                    
+        coords:
+        - [9000.0, 1000.0]
+        - [10000.0, 1000.0]
+        - [10000.0, 9000.0]
+        - [9000.0, 9000.0]
+
+PG_Net_Type:
+    #bump
+    VDD_CORE:
+        voltage: 0.75                   # 處理器核心：0.75V
+    VDD_GPU:
+        voltage: 0.8                    # GPU核心：0.8V
+    VDD_NPU:
+        voltage: 0.7                    # NPU加速器：0.7V
+    VDD_IO:
+        voltage: 1.8                    # I/O與控制邏輯：1.8V
+
+    # TSV
+    VDD_MEM:
+        voltage: 1.1                    # DRAM核心電壓：1.1V (LPDDR5典型值)
+    VDD_CTRL:
+        voltage: 1.1                    # DRAM控制電壓：1.1V (LPDDR5典型值)
+    VDDQ:
+        voltage: 1.35                   # I/O電壓：1.35V
+
+Pixel_Models:
+    # CPU核心模型
+    cpu_core_model:
+        type: default
+        resistances: [0.003, 0.003, 0.001]
+    # GPU模型
+    gpu_model:
+        type: default
+        resistances: [0.003, 0.003, 0.001]
+    # NPU模型
+    npu_model:
+        type: default
+        resistances: [0.003, 0.003, 0.001]
+    # 中央I/O模型
+    io_core_model:
+        type: default
+        resistances: [0.005, 0.005, 0.002]
+    # 邊緣I/O模型
+    io_edge_model:
+        type: default
+        resistances: [0.004, 0.004, 0.0015]
+
+Thermal_Layers:
+    logic_metal_layer:
+        type: insulator
+        side: front
+        thickness: 100.0
+        metal_conductivity: 400.0
+        dielectric_conductivity: 1.0
+    # 底部散熱增強層
+    bottom_thermal_layer:
+        type: conductor
+        side: back
+        thickness: 20.0                  # 較厚的散熱層
+        metal_conductivity: 800.0        # 高熱導率材料
+        dielectric_conductivity: 3.5
+        metal_density: 0.85 
